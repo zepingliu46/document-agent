@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能文档处理中心</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --secondary-color: #7c3aed;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .main-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin: 20px auto;
+            padding: 30px;
+            max-width: 1400px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid var(--primary-color);
+        }
+        
+        .header h1 {
+            color: var(--primary-color);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        
+        .upload-area {
+            border: 3px dashed #cbd5e1;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            background: #f8fafc;
+        }
+        
+        .upload-area:hover {
+            border-color: var(--primary-color);
+            background: #f1f5f9;
+        }
+        
+        .upload-area.dragover {
+            border-color: var(--primary-color);
+            background: #eef2ff;
+        }
+        
+        .btn-primary {
+            background: var(--primary-color);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary:hover {
+            background: var(--secondary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(79, 70, 229, 0.4);
+        }
+        
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            transition: transform 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+        }
+        
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .status-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .status-processing {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .status-completed {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .status-failed {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .query-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 30px;
+        }
+        
+        .answer-box {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            color: #1e293b;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .document-item {
+            padding: 15px;
+            border-left: 4px solid var(--primary-color);
+            margin-bottom: 15px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+        
+        .icon-large {
+            font-size: 3rem;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <div class="main-container">
+            <!-- 头部 -->
+            <div class="header">
+                <h1><i class="bi bi-file-earmark-text"></i> 智能文档处理中心</h1>
+                <p class="text-muted">基于 LangGraph 的企业级智能文档处理系统</p>
+            </div>
+            
+            <!-- 上传区域 -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title"><i class="bi bi-cloud-upload"></i> 上传文档</h5>
+                            <div class="upload-area" id="uploadArea">
+                                <i class="bi bi-file-earmark-arrow-up icon-large"></i>
+                                <h4>拖拽文件到此处或点击选择</h4>
+                                <p class="text-muted">支持 PDF、Word、Excel、图片格式</p>
+                                <input type="file" id="fileInput" class="d-none" accept=".pdf,.docx,.xlsx,.xls,.jpg,.jpeg,.png,.tiff,.tif" multiple>
+                                <button class="btn btn-primary mt-3" onclick="document.getElementById('fileInput').click()">
+                                    <i class="bi bi-folder2-open"></i> 选择文件
+                                </button>
+                            </div>
+                            <div id="uploadProgress" class="mt-3" style="display: none;">
+                                <div class="progress">
+                                    <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 文档列表 -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="card-title mb-0"><i class="bi bi-list-ul"></i> 文档列表</h5>
+                                <button class="btn btn-sm btn-outline-primary" onclick="loadDocuments()">
+                                    <i class="bi bi-arrow-clockwise"></i> 刷新
+                                </button>
+                            </div>
+                            <div id="documentsList">
+                                <div class="text-center text-muted py-5">
+                                    <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                                    <p class="mt-3">暂无文档，请先上传</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 智能问答 -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="query-box">
+                        <h4><i class="bi bi-chat-dots"></i> 智能问答</h4>
+                        <p>基于已上传的文档内容进行智能问答</p>
+                        <div class="input-group mb-3">
+                            <input type="text" class="form-control form-control-lg" id="questionInput" 
+                                   placeholder="例如：合同金额是多少？文档的主要内容是什么？">
+                            <button class="btn btn-light" onclick="queryDocuments()">
+                                <i class="bi bi-search"></i> 查询
+                            </button>
+                        </div>
+                        <div id="answerBox" style="display: none;">
+                            <div class="answer-box">
+                                <h6><i class="bi bi-lightbulb"></i> 答案</h6>
+                                <p id="answerText"></p>
+                                <div id="sourcesBox" class="mt-3"></div>
+                                <small class="text-muted">置信度: <span id="confidence"></span></small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_BASE = 'http://localhost:8000/api/v1';
+        let documentIds = [];
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDocuments();
+            setupUploadArea();
+        });
+        
+        // 设置上传区域
+        function setupUploadArea() {
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+            
+            // 点击上传
+            uploadArea.addEventListener('click', () => fileInput.click());
+            
+            // 拖拽上传
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+            
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    uploadFiles(files);
+                }
+            });
+            
+            // 文件选择
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    uploadFiles(e.target.files);
+                }
+            });
+        }
+        
+        // 上传文件
+        async function uploadFiles(files) {
+            const progressDiv = document.getElementById('uploadProgress');
+            progressDiv.style.display = 'block';
+            const progressBar = progressDiv.querySelector('.progress-bar');
+            
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                try {
+                    progressBar.style.width = `${((i + 1) / files.length) * 100}%`;
+                    progressBar.textContent = `上传 ${file.name}...`;
+                    
+                    const response = await fetch(`${API_BASE}/documents/upload`, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    if (response.ok) {
+                        const result = await response.json();
+                        showNotification(`文档 ${file.name} 上传成功！`, 'success');
+                        documentIds.push(result.document_id);
+                    } else {
+                        const error = await response.json();
+                        showNotification(`上传失败: ${error.detail || '未知错误'}`, 'error');
+                    }
+                } catch (error) {
+                    showNotification(`上传失败: ${error.message}`, 'error');
+                }
+            }
+            
+            progressDiv.style.display = 'none';
+            progressBar.style.width = '0%';
+            document.getElementById('fileInput').value = '';
+            loadDocuments();
+        }
+        
+        // 加载文档列表
+        async function loadDocuments() {
+            const listDiv = document.getElementById('documentsList');
+            listDiv.innerHTML = '<div class="text-center py-3"><div class="loading"></div> 加载中...</div>';
+            
+            try {
+                // 调用获取文档列表的API
+                const response = await fetch(`${API_BASE}/documents/?skip=0&limit=100`);
+                
+                if (response.ok) {
+                    const documents = await response.json();
+                    
+                    // 更新 documentIds 列表
+                    documentIds = documents.map(doc => doc.id);
+                    
+                    if (documents.length === 0) {
+                        listDiv.innerHTML = `
+                            <div class="text-center text-muted py-5">
+                                <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                                <p class="mt-3">暂无文档，请先上传</p>
+                            </div>
+                        `;
+                        return;
+                    }
+                    
+                    let html = '';
+                    documents.forEach(doc => {
+                        html += createDocumentCard(doc);
+                    });
+                    
+                    listDiv.innerHTML = html;
+                } else {
+                    throw new Error('获取文档列表失败');
+                }
+            } catch (error) {
+                listDiv.innerHTML = `<div class="alert alert-danger">加载失败: ${error.message}</div>`;
+                console.error('加载文档列表错误:', error);
+            }
+        }
+        
+        // 创建文档卡片
+        function createDocumentCard(doc) {
+            const statusClass = `status-${doc.status}`;
+            const statusText = {
+                'pending': '等待处理',
+                'processing': '处理中',
+                'completed': '已完成',
+                'failed': '处理失败'
+            }[doc.status] || doc.status;
+            
+            return `
+                <div class="document-item">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <h6 class="mb-2">
+                                <i class="bi bi-file-earmark-text"></i> ${doc.filename}
+                            </h6>
+                            <div class="mb-2">
+                                <span class="status-badge ${statusClass}">${statusText}</span>
+                                <small class="text-muted ms-2">${doc.file_type.toUpperCase()}</small>
+                                <small class="text-muted ms-2">${formatFileSize(doc.file_size)}</small>
+                            </div>
+                            ${doc.document_type ? `<p class="mb-1"><strong>类型:</strong> ${doc.category || doc.document_type}</p>` : ''}
+                            ${doc.summary ? `<p class="mb-1 text-muted"><small>${doc.summary.substring(0, 100)}...</small></p>` : ''}
+                        </div>
+                        <div>
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewDocument('${doc.id}')">
+                                <i class="bi bi-eye"></i> 查看
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteDocument('${doc.id}')">
+                                <i class="bi bi-trash"></i> 删除
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // 查看文档详情
+        async function viewDocument(docId) {
+            try {
+                const response = await fetch(`${API_BASE}/documents/${docId}`);
+                if (response.ok) {
+                    const doc = await response.json();
+                    const details = `
+文档ID: ${doc.id}
+文件名: ${doc.filename}
+类型: ${doc.document_type || '未知'}
+类别: ${doc.category || '未知'}
+状态: ${doc.status}
+摘要: ${doc.summary || '暂无'}
+提取的字段: ${JSON.stringify(doc.extracted_fields || {}, null, 2)}
+                    `;
+                    alert(details);
+                }
+            } catch (error) {
+                showNotification(`查看失败: ${error.message}`, 'error');
+            }
+        }
+        
+        // 删除文档
+        async function deleteDocument(docId) {
+            if (!confirm('确定要删除这个文档吗？')) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/documents/${docId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    showNotification('文档已删除', 'success');
+                    documentIds = documentIds.filter(id => id !== docId);
+                    loadDocuments();
+                } else {
+                    showNotification('删除失败', 'error');
+                }
+            } catch (error) {
+                showNotification(`删除失败: ${error.message}`, 'error');
+            }
+        }
+        
+        // 查询文档
+        async function queryDocuments() {
+            const question = document.getElementById('questionInput').value.trim();
+            if (!question) {
+                showNotification('请输入问题', 'error');
+                return;
+            }
+            
+            const answerBox = document.getElementById('answerBox');
+            answerBox.style.display = 'block';
+            answerBox.querySelector('#answerText').innerHTML = '<div class="loading"></div> 查询中...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/query`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        question: question,
+                        top_k: 5,
+                        document_ids: documentIds.length > 0 ? documentIds : undefined
+                    })
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    document.getElementById('answerText').textContent = result.answer || '未找到答案';
+                    document.getElementById('confidence').textContent = 
+                        result.confidence ? (result.confidence * 100).toFixed(1) + '%' : '未知';
+                    
+                    // 显示来源
+                    const sourcesBox = document.getElementById('sourcesBox');
+                    if (result.sources && result.sources.length > 0) {
+                        let sourcesHtml = '<h6 class="mt-3">来源:</h6>';
+                        result.sources.forEach((source, index) => {
+                            sourcesHtml += `
+                                <div class="alert alert-light mb-2">
+                                    <small><strong>来源 ${index + 1}:</strong> ${source.content.substring(0, 200)}...</small>
+                                </div>
+                            `;
+                        });
+                        sourcesBox.innerHTML = sourcesHtml;
+                    } else {
+                        sourcesBox.innerHTML = '';
+                    }
+                } else {
+                    const error = await response.json();
+                    document.getElementById('answerText').textContent = `查询失败: ${error.detail || '未知错误'}`;
+                }
+            } catch (error) {
+                document.getElementById('answerText').textContent = `查询失败: ${error.message}`;
+            }
+        }
+        
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+        
+        // 显示通知
+        function showNotification(message, type) {
+            // 简单的通知实现
+            const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+            const alert = document.createElement('div');
+            alert.className = `alert ${alertClass} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+            alert.style.zIndex = '9999';
+            alert.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.body.appendChild(alert);
+            setTimeout(() => alert.remove(), 3000);
+        }
+        
+        // 回车查询
+        document.getElementById('questionInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                queryDocuments();
+            }
+        });
+    </script>
+</body>
+</html>
+

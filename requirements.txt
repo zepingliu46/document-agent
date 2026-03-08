@@ -1,0 +1,61 @@
+# 核心框架
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+pydantic==2.5.0
+pydantic-settings==2.1.0
+
+# LangGraph 和 LangChain（使用稳定兼容版本）
+# 注意：langgraph 0.2.28 需要 langchain-core>=0.2.39
+langgraph==0.2.28
+langchain==0.2.16
+langchain-core>=0.2.39,<0.4  # langgraph 0.2.28 要求 >=0.2.39
+langchain-openai==0.1.23
+langchain-community==0.2.16
+langchain-text-splitters==0.2.4
+langsmith==0.1.129
+
+# 文档处理
+pypdf2==3.0.1
+python-docx==1.1.0
+openpyxl==3.1.2
+Pillow==10.1.0
+pdf2image==1.16.3
+pytesseract==0.3.10
+PyMuPDF==1.23.8  # 使用稳定版本，避免构建问题
+pymysql==1.1.2
+# OCR 和图像处理（可选，根据需要选择）
+easyocr==1.7.0
+# paddleocr==2.7.0.3  # 注释掉，避免 opencv 版本冲突
+opencv-python==4.8.1.78  # 如果不使用 paddleocr，可以使用更新版本
+
+# 表格识别（可选）
+# tabula-py==2.9.0  # 可选，当前代码未直接使用
+
+# 向量数据库
+chromadb==0.4.22
+faiss-cpu==1.7.4
+
+# 关系数据库
+sqlalchemy==2.0.23
+alembic==1.12.1
+psycopg2-binary==2.9.9
+
+# LLM 相关
+# langchain-openai 0.1.23 需要 openai>=1.40.0,<2.0.0 和 tiktoken>=0.7,<1
+openai>=1.40.0,<2.0.0
+tiktoken>=0.7,<1  # langchain-openai 0.1.23 要求 >=0.7
+
+# 工具库
+python-multipart==0.0.6
+aiofiles==23.2.1
+httpx==0.25.2
+redis==5.0.1
+
+# 日志和监控
+loguru==0.7.2
+
+# 开发工具（可选）
+# pytest==7.4.3
+# pytest-asyncio==0.21.1
+# black==23.11.0
+# mypy==1.7.1
